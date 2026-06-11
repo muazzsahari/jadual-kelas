@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengurusan Jadual Waktu Sekolah (V11.0 - Pintar Elite)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .conflict-bg {
+            background: repeating-linear-gradient(
+                45deg,
+                #fee2e2,
+                #fee2e2 10px,
+                #fef2f2 10px,
+                #fef2f2 20px
+            );
+            border: 2px solid #ef4444 !important;
+            color: #991b1b;
+        }
+        .sidebar-transition {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .print-text { display: none; }
+
+        @media (max-width: 767px) {
+            body { padding-left: 0 !important; padding-top: 60px; }
+            #leftSidebar { width: 280px; transform: translateX(-100%); }
+            #leftSidebar.mobile-open { transform: translateX(0); }
+            .mobile-top-bar {
+                display: flex !important; position: absolute; top: 0; left: 0; width: 100%; height: 56px;
+                background-color: #020617; align-items: center; justify-content: space-between; padding: 0 16px; z-index: 30; border-bottom: 1px solid #1e293b;
+            }
+            body.menu-active .mobile-top-bar-auth { display: none !important; }
+        }
+
+        @media print {
+            body { background: white; padding-left: 0 !important; padding-top: 0 !important; }
+            .no-print { display: none !important; }
+            .mobile-top-bar { display: none !important; }
+            .print-card { box-shadow: none; border: 1px solid #ccc; margin-bottom: 2rem; page-break-inside: avoid; }
+            
+            select.no-print { display: none !important; }
+            .print-text { display: block !important; font-weight: bold; text-align: center; font-size: 11px; }
+            
+            input { border: none !important; padding: 0 !important; background: transparent; text-align: center; }
+            .conflict-bg { background: #fee2e2 !important; border: 1px solid #ef4444 !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans pb-12 sidebar-transition pl-0 md:pl-64">
+
+    <div class="mobile-top-bar hidden no-print shadow-md">
+        <div class="flex items-center gap-2">
+            <span class="text-white font-black text-xs tracking-wider uppercase">⚡ JADUAL GURU</span>
+        </div>
+        <div id="mobileTopAuthContainer" class="mobile-top-bar-auth flex items-center"></div>
+        <button onclick="toggleMobileMenu(true)" class="text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 p-2 rounded-lg text-sm focus:outline-none transition">
+            ☰
+        </button>
+    </div>
+
+    <div id="leftSidebar" class="fixed top-0 left-0 h-screen w-64 bg-slate-950 text-slate-200 shadow-2xl z-50 no-print sidebar-transition transform md:translate-x-0 flex flex-col justify-between border-r border-slate-800">
+        <div class="p-5 flex-grow overflow-y-auto space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div>
+                    <h2 class="text-sm font-black text-white tracking-wider uppercase">⚡ MENU UTAMA</h2>
+                    <p class="text-[10px] text-slate-400">Sistem Jadual Pintar Pro</p>
+                </div>
+                <button onclick="window.toggleSidebar(false)" class="laptop-sidebar-toggle bg-slate-800 hover:bg-slate-700 text-slate-300 w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs transition">◀</button>
+                <button onclick="toggleMobileMenu(false)" class="md:hidden bg-slate-800 hover:bg-slate-700 text-slate-300 w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs transition">✕</button>
+            </div>
+
+            <div>
+                <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">1. Akaun Pengguna</span>
+                <div id="sidebarAuthContainer"></div>
+            </div>
+
+            <div>
+                <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">2. Ambil Semula (Restore)</span>
+                <div class="space-y-2">
+                    <button id="sidebarBtnLoadCloud" onclick="loadFromCloud(); toggleMobileMenu(false);" class="w-full bg-slate-900 hover:bg-slate-800 text-amber-400 hover:text-amber-300 text-xs font-semibold py-2 px-3 rounded-lg border border-slate-800 text-left flex items-center gap-2 transition hidden">
+                        🔄 Ambil Data Cloud
+                    </button>
+                    <input type="file" id="sidebarImportFile" accept=".json" class="hidden" onchange="importData(event)">
+                    <button onclick="document.getElementById('sidebarImportFile').click()" class="w-full bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold py-2 px-3 rounded-lg border border-slate-800 text-left flex items-center gap-2 transition">
+                        📁 Muat Naik Fail JSON
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <span class="block text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-2">3. Pengurusan Jadual</span>
+                <div class="space-y-2">
+                    <button onclick="generateWithAI(); toggleMobileMenu(false);" class="w-full bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-black py-2.5 px-3 rounded-xl shadow-md text-xs flex items-center justify-center gap-2 transition text-left">
+                        🤖 JANA JADUAL SEKARANG
+                    </button>
+                    <button onclick="window.print(); toggleMobileMenu(false);" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium py-2 px-3 rounded-lg transition text-left flex items-center gap-2">
+                        🖨️ Cetak / Cetak PDF
+                    </button>
+                    <button onclick="exportData(); toggleMobileMenu(false);" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold py-2 px-3 rounded-lg transition text-left flex items-center gap-2">
+                        💾 Simpan Fail (.json)
+                    </button>
+                    <button id="sidebarBtnSaveCloud" onclick="saveToCloud(); toggleMobileMenu(false);" class="w-full bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-bold py-2 px-3 rounded-lg transition text-left flex items-center gap-2 hidden">
+                        ☁️ Simpan ke Cloud DB
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-slate-800 bg-slate-950/50 text-[10px] text-slate-500 text-center space-y-1">
+            <div>© Mu'azz 2026</div>
+        </div>
+    </div>
+
+    <button id="btnSidebarOpen" onclick="window.toggleSidebar(true)" class="hidden fixed top-4 left-4 z-40 bg-slate-950 text-white hover:bg-slate-900 shadow-xl px-3 py-2.5 rounded-xl font-bold text-xs transition no-print items-center gap-1.5 border border-slate-800 cursor-pointer">
+        ▶ <span class="text-[10px] tracking-wide uppercase">Buka Menu</span>
+    </button>
+
+    <div id="sidebarOverlay" onclick="toggleMobileMenu(false)" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden no-print"></div>
+
+    <div id="authModal" class="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 hidden no-print">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 relative mx-4">
+            <button onclick="toggleAuthModal(false)" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 font-bold text-lg">&times;</button>
+            <div class="text-center mb-4">
+                <h3 class="text-lg font-black text-indigo-900">🔐 Log Masuk Sistem Cloud</h3>
+                <p class="text-[11px] text-gray-500">Urus maklumat akaun tradisional atau Google</p>
+            </div>
+            
+            <div class="space-y-3 mb-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-600 mb-1">Alamat Emel</label>
+                    <input type="email" id="authEmail" class="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-indigo-500" placeholder="nama@emel.com">
+                </div>
+                <div>
+                    <div class="flex justify-between items-center mb-1">
+                        <label class="block text-[10px] font-bold text-gray-600">Kata Laluan</label>
+                        <button onclick="handleForgotPassword()" class="text-[10px] text-indigo-600 hover:underline font-semibold">Lupa Kata Laluan?</button>
+                    </div>
+                    <input type="password" id="authPassword" class="w-full border border-gray-300 rounded-lg p-2 text-xs outline-none focus:border-indigo-500" placeholder="••••••••">
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="handleEmailLogin()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2 rounded-lg shadow-xs transition">Log Masuk</button>
+                    <button onclick="handleEmailSignUp()" class="bg-slate-100 hover:bg-slate-200 text-gray-700 font-bold text-xs py-2 rounded-lg transition">Daftar Baru</button>
+                </div>
+            </div>
+
+            <div class="relative flex py-2 items-center">
+                <div class="flex-grow border-t border-gray-200"></div>
+                <span class="flex-shrink mx-3 text-gray-400 text-[10px] uppercase font-bold">Atau</span>
+                <div class="flex-grow border-t border-gray-200"></div>
+            </div>
+
+            <div class="mt-1">
+                <button onclick="handleGoogleSignIn()" class="w-full flex items-center justify-center gap-2 bg-white border border-gray-300 rounded-lg p-2 text-xs font-bold text-gray-700 hover:bg-gray-50 shadow-xs transition">
+                    🌐 Masuk Dengan Google
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-5xl">
+        <header class="mb-8 flex justify-between items-center no-print border-b border-gray-200 pb-4 gap-4">
+            <div class="text-left">
+                <h1 class="text-2xl font-black text-indigo-700 tracking-tight">Sistem Pengurusan Jadual Waktu Sekolah</h1>
+                <p class="text-xs text-gray-500 mt-0.5">Urus agihan sesi kembar, sekatan khas masa mengikut pecahan darjah spesifik</p>
+            </div>
+            <div id="accountStatusWidget" class="shrink-0 hidden md:block">
+                <button onclick="toggleAuthModal(true)" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-bold py-2 px-4 rounded-xl shadow-xs transition">
+                    🔐 Log Masuk Cloud
+                </button>
+            </div>
+        </header>
+
+        <section class="bg-white p-6 rounded-xl shadow-xs mb-6 no-print border border-gray-200">
+            <div class="flex items-center space-x-3 mb-4">
+                <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-full text-xs">1</span>
+                <h2 class="text-lg font-bold text-gray-700" id="formTitle">Penentuan Guru & Kuota Masa</h2>
+            </div>
+            
+            <input type="hidden" id="editAssignId" value="">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-6 gap-3 mb-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Nama Guru</label>
+                    <input type="text" id="teacherName" class="w-full border border-gray-300 rounded p-2 text-xs outline-none focus:border-indigo-500" placeholder="Cth: Cikgu Syima">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Mata Pelajaran</label>
+                    <input type="text" id="subjectName" class="w-full border border-gray-300 rounded p-2 text-xs outline-none focus:border-indigo-500" placeholder="Cth: B.Arab">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Darjah</label>
+                    <select id="subjectGrade" class="w-full border border-gray-300 rounded p-2 text-xs outline-none bg-white">
+                        <option value="Darjah 1">Darjah 1</option> <option value="Darjah 2">Darjah 2</option>
+                        <option value="Darjah 3">Darjah 3</option> <option value="Darjah 4">Darjah 4</option>
+                        <option value="Darjah 5">Darjah 5</option> <option value="Darjah 6">Darjah 6</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-500 mb-1">Bil. Waktu Seminggu</label>
+                    <input type="number" id="subjectQuota" class="w-full border border-gray-300 rounded p-2 text-xs outline-none" value="4" min="1" max="10">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-indigo-700 mb-1">Aturan Sesi Masa</label>
+                    <select id="periodType" class="w-full border border-indigo-200 rounded p-2 text-xs outline-none bg-indigo-50 font-medium">
+                        <option value="hybrid1" selected>1 Kembar + Baki Asing</option>
+                        <option value="single">Masa Biasa (Asing)</option>
+                        <option value="double">Wajib Kembar Semua</option>
+                        <option value="hybrid2">2 Kembar + Baki Asing</option>
+                    </select>
+                </div>
+                <div class="flex items-end sm:col-span-2 md:col-span-1">
+                    <button onclick="saveAssignment()" id="btnSaveAssign" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded text-xs shadow-xs transition">
+                        + Simpan Agihan
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-500 text-[11px] uppercase font-bold tracking-wider">
+ <th onclick="sortTable('name')" class="p-3 border-b cursor-pointer hover:bg-gray-100">Guru ⬍</th>
+<th onclick="sortTable('subject')" class="p-3 border-b cursor-pointer hover:bg-gray-100">Mata Pelajaran ⬍</th>
+<th onclick="sortTable('grade')" class="p-3 border-b cursor-pointer hover:bg-gray-100">Darjah ⬍</th>
+                            <th class="p-3 border-b">Kuota Seminggu</th>
+                            <th class="p-3 border-b">Aturan Sesi</th>
+                            <th class="p-3 border-b text-right">Tindakan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assignmentList" class="text-xs">
+                        <tr id="emptyRow1"><td colspan="6" class="p-3 text-center text-gray-400">Belum ada data dimasukkan.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="bg-white p-6 rounded-xl shadow-xs mb-6 no-print border border-gray-200">
+            <div class="flex items-center space-x-3 mb-4">
+                <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-full text-xs">2</span>
+                <h2 class="text-lg font-bold text-gray-700">Penentuan Struktur Kelas & Waktu Jam</h2>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Jumlah Hari Belajar</label>
+                    <select id="totalDays" class="w-full border border-gray-300 rounded p-2 text-xs bg-white outline-none">
+                        <option value="5">5 Hari (Isnin - Jumaat)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 mb-1">Jumlah Waktu Sehari</label>
+                    <input type="number" id="slotsPerDay" oninput="buildTimeInputs()" class="w-full border border-gray-300 rounded p-2 text-xs outline-none" value="5" min="4" max="10">
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                <h3 class="text-[11px] font-black text-slate-600 uppercase tracking-wider mb-2">⚙️ Nama Kelas (Asingkan Guna Koma):</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 1</label><input type="text" id="classes_d1" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value="Amanah, Bijak, Cerdik"></div>
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 2</label><input type="text" id="classes_d2" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value="Alim, Pintar"></div>
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 3</label><input type="text" id="classes_d3" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value=""></div>
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 4</label><input type="text" id="classes_d4" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value=""></div>
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 5</label><input type="text" id="classes_d5" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value=""></div>
+                    <div><label class="text-[10px] font-bold text-gray-500">Darjah 6</label><input type="text" id="classes_d6" class="w-full text-xs border border-gray-300 rounded p-1.5 bg-white outline-none" value=""></div>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-100 pt-3">
+                <h3 class="text-xs font-bold text-gray-600 mb-2">⏱️ Tetapan Jam Waktu:</h3>
+                <div id="timeInputsContainer" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+            </div>
+        </section>
+
+        <section class="bg-white p-6 rounded-xl shadow-xs mb-6 no-print border border-gray-200 space-y-6">
+            <div>
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-full text-xs">3A</span>
+                    <h2 class="text-lg font-bold text-gray-700">Penetapan Aktiviti Sekatan Tetap (Rehat, Perhimpunan, dll)</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 items-end bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Sasaran Darjah</label>
+                        <select id="lockGradeScope" class="w-full border text-xs rounded p-2 bg-white outline-none font-bold text-indigo-700">
+                            <option value="ALL">Semua Darjah (Global)</option>
+                            <option value="Darjah 1">Darjah 1 Sahaja</option> <option value="Darjah 2">Darjah 2 Sahaja</option>
+                            <option value="Darjah 3">Darjah 3 Sahaja</option> <option value="Darjah 4">Darjah 4 Sahaja</option>
+                            <option value="Darjah 5">Darjah 5 Sahaja</option> <option value="Darjah 6">Darjah 6 Sahaja</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Hari</label>
+                        <select id="lockDay" class="w-full border text-xs rounded p-2 bg-white outline-none font-semibold">
+                            <option value="EVERYDAY">✨ Setiap Hari (Isnin - Jumaat)</option>
+                            <option value="0">Isnin</option> <option value="1">Selasa</option>
+                            <option value="2">Rabu</option> <option value="3">Khamis</option>
+                            <option value="4">Jumaat</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Waktu Ke-berapa</label>
+                        <input type="number" id="lockSlot" class="w-full text-xs border rounded p-2 outline-none bg-white" value="3" min="1">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Label Aktiviti</label>
+                        <input type="text" id="lockLabel" class="w-full text-xs border rounded p-2 outline-none bg-white" value="REHAT">
+                    </div>
+                    <button onclick="addLockSlot()" class="bg-red-500 hover:bg-red-600 text-white font-bold text-xs py-2.5 rounded shadow-xs transition cursor-pointer">
+                        + Kunci Aktiviti
+                    </button>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2" id="lockList"></div>
+            </div>
+
+            <div>
+                <div class="flex items-center space-x-3 mb-4">
+                    <span class="bg-indigo-600 text-white font-bold px-3 py-1 rounded-full text-xs">3B</span>
+                    <h2 class="text-lg font-bold text-gray-700">Ketetapan Masa Khas Mata Pelajaran Per Darjah (Syarat Khas AI)</h2>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Pilih Mata Pelajaran & Darjah</label>
+                        <select id="specialSubAssignId" class="w-full text-xs border rounded p-2 bg-white outline-none font-medium text-gray-700">
+                            <option value="">-- Sila Pilih Subjek + Darjah --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Ketetapan Slot Waktu</label>
+                        <select id="specialSubRule" class="w-full border text-xs rounded p-2 bg-white outline-none font-semibold text-indigo-900">
+                            <option value="MORNING">Mesti Awal Pagi (Waktu 1 - 2)</option>
+                            <option value="END">Mesti Waktu Akhir (2 Waktu Terakhir)</option>
+                        </select>
+                    </div>
+                    <button onclick="addSpecialRule()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-2.5 rounded shadow-xs transition cursor-pointer">
+                        + Simpan Syarat Khas
+                    </button>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2" id="specialRulesList"></div>
+            </div>
+        </section>
+
+        <div class="text-center my-8 space-y-4 no-print">
+            <button onclick="generateWithAI()" class="bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-black py-3.5 px-10 rounded-2xl shadow-md transform hover:scale-102 transition text-sm flex items-center gap-2 mx-auto cursor-pointer">
+                🤖 JANAKAN JADUAL SEKARANG
+            </button>
+            <div class="flex justify-center flex-wrap gap-3 pt-2">
+                <button onclick="exportData()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-5 rounded-lg shadow-xs transition">
+                    💾 Simpan Fail (.json)
+                </button>
+                <button id="btnSaveCloud" onclick="saveToCloud()" class="bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold py-2.5 px-5 rounded-lg shadow-xs transition hidden">
+                    ☁️ Simpan ke Cloud DB
+                </button>
+                <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold py-2.5 px-5 rounded-lg shadow-xs transition">
+                    🖨️ Cetak / Cetak PDF
+                </button>
+            </div>
+        </div>
+
+        <section id="trackerSection" class="bg-white p-5 rounded-xl shadow-xs mb-6 hidden no-print border border-gray-200">
+            <h3 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">📊 Status Keseluruhan Jam PdP Kuota Guru</h3>
+            <div id="liveTrackerContainer" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </section>
+
+        <section id="outputSection" class="bg-white p-6 rounded-xl shadow-xs hidden print-card mb-8 border border-gray-200">
+            <h2 class="text-lg font-black text-indigo-950 border-b border-gray-200 pb-2 mb-4">📋 JADUAL WAKTU KELAS & SENARAI SUBJEK MINGGUAN</h2>
+            <div id="timetableContainer" class="space-y-8"></div>
+        </section>
+
+        <section id="teacherOutputSection" class="bg-white p-6 rounded-xl shadow-xs hidden print-card border border-gray-200">
+            <h2 class="text-lg font-black text-teal-950 border-b border-gray-200 pb-2 mb-4">👨‍🏫 JADUAL WAKTU GURU</h2>
+            <div id="teacherTimetableContainer" class="space-y-6 overflow-x-auto"></div>
+        </section>
+
+        <footer class="mt-12 pt-6 border-t border-gray-200 text-center text-xs text-gray-500 space-y-1">
+            <div>Sistem Pengurusan Jadual Waktu Sekolah &bull; <span class="font-bold text-indigo-600">Versi 11.0</span></div>
+            <div class="no-print">© Mu'azz 2026</div>
+        </footer>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyD-w86xRjtwASjP4I6DxHTQ8XfSMtLPusk",
+            authDomain: "jadual-kelas-94d61.firebaseapp.com",
+            projectId: "jadual-kelas-94d61",
+            storageBucket: "jadual-kelas-94d61.firebasestorage.app",
+            messagingSenderId: "89353937107",
+            appId: "1:89353937107:web:ecd11d9ff5beb31430b426"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        let currentUser = null;
+        let assignments = [];
+        let lockedSlots = []; 
+        let specialRules = []; 
+        const daysArray = ["Isnin", "Selasa", "Rabu", "Khamis", "Jumaat"];
+        let timetablesState = {}; 
+        let fullClassesListGlobal = [];
+        let slotsPerDayGlobal = 5;
+        let totalDaysGlobal = 5;
+        let customTimeLabels = [];
+
+        window.toggleSidebar = function(show) {
+            const sidebar = document.getElementById('leftSidebar');
+            const btnOpen = document.getElementById('btnSidebarOpen');
+            if (show) {
+                sidebar.classList.remove('md:-translate-x-full');
+                sidebar.classList.add('md:translate-x-0');
+                btnOpen.classList.remove('md:flex');
+                btnOpen.classList.add('hidden');
+                document.body.classList.remove('md:pl-0');
+                document.body.classList.add('md:pl-64');
+            } else {
+                sidebar.classList.remove('md:translate-x-0');
+                sidebar.classList.add('md:-translate-x-full');
+                btnOpen.classList.remove('hidden');
+                btnOpen.classList.add('md:flex');
+                document.body.classList.remove('md:pl-64');
+                document.body.classList.add('md:pl-0');
+            }
+        };
+
+        window.toggleMobileMenu = function(show) {
+            const sidebar = document.getElementById('leftSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (show) {
+                sidebar.classList.add('mobile-open');
+                overlay.classList.remove('hidden');
+                document.body.classList.add('menu-active');
+            } else {
+                sidebar.classList.remove('mobile-open');
+                overlay.classList.add('hidden');
+                document.body.classList.remove('menu-active');
+            }
+        };
+
+        window.toggleAuthModal = function(show) {
+            const modal = document.getElementById('authModal');
+            if (show) modal.classList.remove('hidden');
+            else modal.classList.add('hidden');
+        };
+
+        // KEMBALIKAN FUNGSI LUPA PASSWORD
+        window.handleForgotPassword = async function() {
+            const email = document.getElementById('authEmail').value.trim();
+            if(!email) {
+                alert("Sila masukkan alamat emel anda di kotak emel terlebih dahulu.");
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, email);
+                alert(`Emel tetapan semula kata laluan telah dihantar ke: ${email}. Sila semak peti masuk (inbox) anda.`);
+            } catch (err) {
+                alert("Ralat penghantaran emel: " + err.message);
+            }
+        };
+
+        window.handleEmailLogin = async function() {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            if(!email || !password) return alert("Sila isi emel dan kata laluan!");
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                alert("Berjaya Log Masuk!");
+                toggleAuthModal(false);
+            } catch (err) { alert("Ralat Log Masuk: " + err.message); }
+        };
+
+        window.handleEmailSignUp = async function() {
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            if(!email || !password) return alert("Sila isi emel dan kata laluan!");
+            if(password.length < 6) return alert("Kata laluan mestilah sekurang-kurangnya 6 aksara.");
+            try {
+                await createUserWithEmailAndPassword(auth, email, password);
+                alert("Akaun baru berjaya didaftarkan!");
+                toggleAuthModal(false);
+            } catch (err) { alert("Ralat Pendaftaran: " + err.message); }
+        };
+
+        window.handleGoogleSignIn = async function() {
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                alert(`Berjaya masuk sebagai ${result.user.displayName || result.user.email}!`);
+                toggleAuthModal(false);
+            } catch (err) { alert("Gagal Log Masuk dengan Google: " + err.message); }
+        };
+
+        window.handleCloudLogout = async function() {
+            if(confirm("Log keluar dari storan awan?")) {
+                await signOut(auth);
+                toggleMobileMenu(false);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            const laptopWidget = document.getElementById('accountStatusWidget');
+            const mobileTopWidget = document.getElementById('mobileTopAuthContainer');
+            const sidebarWidget = document.getElementById('sidebarAuthContainer');
+            const btnSaveCloud = document.getElementById('btnSaveCloud');
+
+            if (user) {
+                currentUser = user;
+                const displayName = user.displayName || user.email;
+                laptopWidget.innerHTML = `<div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs"><span class="text-emerald-800 font-mono font-medium truncate max-w-[120px]">🟢 ${displayName}</span><button onclick="handleCloudLogout()" class="text-red-600 hover:text-red-800 font-bold ml-1 shrink-0">Keluar</button></div>`;
+                mobileTopWidget.innerHTML = `<div class="bg-emerald-950 border border-emerald-800 px-2.5 py-1 rounded-lg text-[10px] mr-2 text-emerald-400 font-mono max-w-[130px] truncate">🟢 ${displayName}</div>`;
+                sidebarWidget.innerHTML = `<div class="bg-slate-900 rounded-xl p-3 border border-slate-800 text-xs"><div class="text-emerald-400 font-mono truncate mb-2 text-center font-bold">🟢 ${displayName}</div><button onclick="handleCloudLogout()" class="w-full bg-red-950/40 hover:bg-red-900/60 text-red-400 hover:text-red-300 font-bold py-1.5 rounded-lg border border-red-900/50 text-[11px] transition">🚪 Log Keluar</button></div>`;
+                btnSaveCloud.classList.remove('hidden');
+                loadFromCloud(); 
+            } else {
+                currentUser = null;
+                laptopWidget.innerHTML = `<button onclick="toggleAuthModal(true)" class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 text-xs font-bold py-2 px-4 rounded-xl shadow-xs transition">🔐 Log Masuk Cloud</button>`;
+                mobileTopWidget.innerHTML = `<button onclick="toggleAuthModal(true)" class="bg-indigo-700 hover:bg-indigo-600 text-white text-[10px] font-black py-1.5 px-2.5 rounded-lg mr-2 shadow-sm transition">🔐 LOG MASUK</button>`;
+                sidebarWidget.innerHTML = `<button onclick="toggleAuthModal(true); toggleMobileMenu(false);" class="w-full bg-slate-900 hover:bg-slate-800 text-indigo-400 font-bold py-2 px-4 rounded-xl border border-slate-800 text-xs text-center transition">🔐 LOG MASUK CLOUD</button>`;
+                btnSaveCloud.classList.add('hidden');
+            }
+        });
+
+        window.saveToCloud = async function() {
+            if(!currentUser) { toggleAuthModal(true); return; }
+            try {
+                saveTimeLabels();
+                buildGlobalClassList();
+                let flatTimetablesState = {};
+                for (let className in timetablesState) {
+                    flatTimetablesState[className] = {};
+                    timetablesState[className].forEach((daySlots, dayIdx) => {
+                        flatTimetablesState[className][`day_${dayIdx}`] = daySlots;
+                    });
+                }
+                const payload = {
+                    assignments, lockedSlots, specialRules, timetablesState: flatTimetablesState, fullClassesListGlobal, slotsPerDayGlobal, totalDaysGlobal, customTimeLabels,
+                    d1: document.getElementById('classes_d1').value, d2: document.getElementById('classes_d2').value, d3: document.getElementById('classes_d3').value, d4: document.getElementById('classes_d4').value, d5: document.getElementById('classes_d5').value, d6: document.getElementById('classes_d6').value
+                };
+                await setDoc(doc(db, "jadual_pengguna", currentUser.uid), payload);
+                alert("☁️ Disimpan ke Cloud Database!");
+            } catch (err) { alert("Ralat simpanan cloud: " + err.message); }
+        };
+
+        window.loadFromCloud = async function() {
+            if(!currentUser) { toggleAuthModal(true); return; }
+            try {
+                const docSnap = await getDoc(doc(db, "jadual_pengguna", currentUser.uid));
+                if (docSnap.exists()) {
+                    const parsed = docSnap.data();
+                    assignments = parsed.assignments || [];
+                    lockedSlots = parsed.lockedSlots || [];
+                    specialRules = parsed.specialRules || [];
+                    let rawState = parsed.timetablesState || {};
+                    timetablesState = {};
+                    for (let className in rawState) {
+                        timetablesState[className] = [];
+                        for (let d = 0; d < (parsed.totalDaysGlobal || 5); d++) {
+                            timetablesState[className][d] = rawState[className][`day_${d}`] || [];
+                        }
+                    }
+                    fullClassesListGlobal = parsed.fullClassesListGlobal || [];
+                    slotsPerDayGlobal = parsed.slotsPerDayGlobal || 5;
+                    totalDaysGlobal = parsed.totalDaysGlobal || 5;
+                    customTimeLabels = parsed.customTimeLabels || [];
+                    
+                    document.getElementById('classes_d1').value = parsed.d1 || "";
+                    document.getElementById('classes_d2').value = parsed.d2 || "";
+                    document.getElementById('classes_d3').value = parsed.d3 || "";
+                    document.getElementById('classes_d4').value = parsed.d4 || "";
+                    document.getElementById('classes_d5').value = parsed.d5 || "";
+                    document.getElementById('classes_d6').value = parsed.d6 || "";
+                    document.getElementById('slotsPerDay').value = slotsPerDayGlobal;
+
+                    updateAssignmentTable();
+                    renderLockBadges();
+                    renderSpecialRulesBadges();
+                    buildTimeInputs();
+                    updateSpecialSubDropdown();
+                    
+                    if(Object.keys(timetablesState).length > 0) {
+                        renderAllTables();
+                        calculateLiveUsage();
+                        document.getElementById('outputSection').classList.remove('hidden');
+                    }
+                }
+            } catch (err) { console.error(err); }
+        };
+
+        window.buildTimeInputs = function() {
+            const slots = parseInt(document.getElementById('slotsPerDay').value) || 5;
+            const container = document.getElementById('timeInputsContainer');
+            container.innerHTML = "";
+            let defaultTimes = ["07:45 - 08:45", "08:45 - 09:45", "09:45 - 10:15", "10:15 - 11:15", "11:15 - 12:15"];
+            for (let i = 0; i < slots; i++) {
+                let existingVal = customTimeLabels[i] || defaultTimes[i] || `Waktu ${i+1}`;
+                container.innerHTML += `<div><label class="block text-[10px] font-semibold text-gray-400 text-center mb-0.5">Waktu ${i+1}</label><input type="text" id="timeLabel_${i}" value="${existingVal}" class="w-full text-[11px] border border-gray-300 rounded p-1 text-center bg-gray-50 focus:bg-white" onchange="saveTimeLabels()"></div>`;
+            }
+            saveTimeLabels();
+        };
+
+        window.saveTimeLabels = function() {
+            const slots = parseInt(document.getElementById('slotsPerDay').value) || 5;
+            customTimeLabels = [];
+            for(let i=0; i<slots; i++) {
+                const inputEl = document.getElementById(`timeLabel_${i}`);
+                customTimeLabels.push(inputEl ? inputEl.value.trim() : `Waktu ${i+1}`);
+            }
+        };
+
+        function updateSpecialSubDropdown() {
+            const selectEl = document.getElementById('specialSubAssignId');
+            const currentValue = selectEl.value;
+            selectEl.innerHTML = `<option value="">-- Sila Pilih Subjek + Darjah --</option>`;
+            assignments.forEach(a => {
+                selectEl.innerHTML += `<option value="${a.id}">${a.subject.toUpperCase()} (${a.grade}) - ${a.name}</option>`;
+            });
+            if (assignments.some(a => a.id === currentValue)) selectEl.value = currentValue;
+        }
+
+        window.saveAssignment = function() {
+            const id = document.getElementById('editAssignId').value;
+            const name = document.getElementById('teacherName').value.trim();
+            const subject = document.getElementById('subjectName').value.trim();
+            const grade = document.getElementById('subjectGrade').value;
+            const quota = parseInt(document.getElementById('subjectQuota').value);
+            const periodType = document.getElementById('periodType').value;
+
+            if(!name || !subject || !quota) return alert("Sila isi semua maklumat!");
+
+            if(id) {
+                const index = assignments.findIndex(a => a.id === id);
+                if(index !== -1) assignments[index] = { id, name, subject, grade, quota, periodType };
+                document.getElementById('editAssignId').value = "";
+                document.getElementById('btnSaveAssign').innerText = "+ Simpan Agihan";
+                document.getElementById('formTitle').innerText = "Penentuan Guru & Kuota Masa";
+            } else {
+                assignments.push({ id: 'assign_' + Date.now(), name, subject, grade, quota, periodType });
+            }
+            document.getElementById('teacherName').value = '';
+            document.getElementById('subjectName').value = '';
+            // Kembalikan jenis aturan sesi ke default hybrid1 setiap kali simpan selesai
+            document.getElementById('periodType').value = 'hybrid1';
+            
+            updateAssignmentTable();
+            buildGlobalClassList();
+            updateSpecialSubDropdown();
+            calculateLiveUsage();
+        };
+
+        window.updateAssignmentTable = function() {
+            const tbody = document.getElementById('assignmentList');
+            if(assignments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-gray-400">Belum ada data dimasukkan.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = assignments.map(a => `
+                <tr class="border-b hover:bg-gray-50">
+                    <td class="p-3 font-medium">${a.name}</td>
+                    <td class="p-3">${a.subject}</td>
+                    <td class="p-3"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-[11px] font-semibold">${a.grade}</span></td>
+                    <td class="p-3 font-bold text-indigo-600">${a.quota} Masa</td>
+                    <td class="p-3 text-[11px] text-gray-500">${a.periodType}</td>
+                    <td class="p-3 text-right space-x-2 whitespace-nowrap">
+                        <button onclick="editAssignment('${a.id}')" class="text-blue-600 font-medium">✏️ Edit</button>
+                        <button onclick="deleteAssignment('${a.id}')" class="text-red-500 font-medium">❌ Padam</button>
+                    </td>
+                </tr>
+            `).join('');
+        };
+
+        window.editAssignment = function(id) {
+            const item = assignments.find(a => a.id === id);
+            if(!item) return;
+            document.getElementById('editAssignId').value = item.id;
+            document.getElementById('teacherName').value = item.name;
+            document.getElementById('subjectName').value = item.subject;
+            document.getElementById('subjectGrade').value = item.grade;
+            document.getElementById('subjectQuota').value = item.quota;
+            document.getElementById('periodType').value = item.periodType;
+            document.getElementById('btnSaveAssign').innerText = "💾 Kemaskini";
+        };
+
+        window.deleteAssignment = function(id) {
+            if(confirm("Padam agihan ini?")) {
+                assignments = assignments.filter(a => a.id !== id);
+                specialRules = specialRules.filter(r => r.assignmentId !== id);
+                updateAssignmentTable();
+                buildGlobalClassList();
+                updateSpecialSubDropdown();
+                renderSpecialRulesBadges();
+                calculateLiveUsage();
+            }
+        };
+
+        window.buildGlobalClassList = function() {
+            fullClassesListGlobal = [];
+            for (let i = 1; i <= 6; i++) {
+                const inputVal = document.getElementById(`classes_d${i}`).value;
+                if(inputVal) {
+                    inputVal.split(',').forEach(cls => {
+                        if(cls.trim() !== "") fullClassesListGlobal.push(`Darjah ${i} | ${cls.trim()}`);
+                    });
+                }
+            }
+        };
+
+        function isTeacherBusyInState(state, teacherName, day, slot, currentClassName) {
+            for (let cls of fullClassesListGlobal) {
+                if (cls === currentClassName) continue; 
+                let cell = state[cls]?.[day]?.[slot];
+                if (cell && cell.type === 'class' && cell.teacher.toLowerCase() === teacherName.toLowerCase()) return true; 
+            }
+            return false;
+        }
+
+        function isSubjectOrTeacherAlreadyToday(state, className, day, teacherName, subjectName) {
+            let daySlots = state[className]?.[day];
+            if (!daySlots) return false;
+            for (let s = 0; s < slotsPerDayGlobal; s++) {
+                let cell = daySlots[s];
+                if (cell && cell.type === 'class') {
+                    if (cell.teacher.toLowerCase() === teacherName.toLowerCase() || cell.subject.toLowerCase() === subjectName.toLowerCase()) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function getTeacherClassCount(teacherName, day, slot) {
+            if (!teacherName) return 0;
+            let count = 0;
+            fullClassesListGlobal.forEach(cls => {
+                let cell = timetablesState[cls]?.[day]?.[slot];
+                if (cell && cell.type === 'class' && cell.teacher.toLowerCase() === teacherName.toLowerCase()) count++;
+            });
+            return count;
+        }
+
+        function getLockDataForClass(className, dayIdx, slot) {
+            const classGrade = className.split(' | ')[0].trim(); 
+            return lockedSlots.find(l => l.dayIdx === dayIdx && l.slot === slot && (l.scope === 'ALL' || l.scope === classGrade));
+        }
+
+        window.calculateLiveUsage = function() {
+            const container = document.getElementById('liveTrackerContainer');
+            if(assignments.length === 0 || fullClassesListGlobal.length === 0) {
+                document.getElementById('trackerSection').classList.add('hidden');
+                return;
+            }
+            document.getElementById('trackerSection').classList.remove('hidden');
+            container.innerHTML = "";
+
+            assignments.forEach(assign => {
+                let currentTotalUsed = 0;
+                fullClassesListGlobal.forEach(cls => {
+                    if(cls.split(' | ')[0].trim() !== assign.grade.trim()) return;
+                    if(timetablesState[cls]) {
+                        for(let d=0; d<totalDaysGlobal; d++) {
+                            for(let s=0; s<slotsPerDayGlobal; s++) {
+                                let cell = timetablesState[cls][d][s];
+                                if(cell && cell.type === 'class' && cell.assignmentId === assign.id) currentTotalUsed++;
+                            }
+                        }
+                    }
+                });
+                let totalClassesCount = fullClassesListGlobal.filter(cls => cls.split(' | ')[0].trim() === assign.grade.trim()).length;
+                let expectedTotalQuota = assign.quota * totalClassesCount;
+                
+                let bgClass = "bg-slate-50 border-gray-200 text-slate-700"; 
+                let textBadgeClass = "text-indigo-700";
+
+                if (currentTotalUsed === expectedTotalQuota && expectedTotalQuota > 0) { bgClass = "bg-emerald-50 border-emerald-200 text-emerald-900"; textBadgeClass = "text-emerald-700 font-black"; }
+                else if (currentTotalUsed > expectedTotalQuota) { bgClass = "bg-red-50 border-red-200 text-red-900"; textBadgeClass = "text-red-700 font-black"; }
+                else if (currentTotalUsed < expectedTotalQuota && currentTotalUsed > 0) { bgClass = "bg-amber-50 border-amber-200 text-amber-900"; textBadgeClass = "text-amber-700 font-black"; }
+
+                container.innerHTML += `<div class="border rounded-lg p-2 text-[11px] ${bgClass} flex justify-between items-center shadow-xs"><div><b>${assign.subject.toUpperCase()}</b> (${assign.grade} - ${assign.name})</div><div class="font-bold ${textBadgeClass}">${currentTotalUsed} / ${expectedTotalQuota}</div></div>`;
+            });
+        };
+
+        window.generateWithAI = function() {
+            if(assignments.length === 0) return alert("Sila isi data di Step 1!");
+            saveTimeLabels(); buildGlobalClassList();
+            totalDaysGlobal = parseInt(document.getElementById('totalDays').value);
+            slotsPerDayGlobal = parseInt(document.getElementById('slotsPerDay').value);
+
+            let bestState = null; let lowestUnassignedCount = Infinity;
+
+            for (let iteration = 0; iteration < 800; iteration++) {
+                let tempState = {}; let tempQuota = {};
+                fullClassesListGlobal.forEach(cls => {
+                    tempState[cls] = []; tempQuota[cls] = {};
+                    assignments.forEach(a => { tempQuota[cls][a.id] = a.quota; });
+                    for(let d=0; d<totalDaysGlobal; d++) tempState[cls][d] = new Array(slotsPerDayGlobal).fill(null);
+                    
+                    for(let d=0; d<totalDaysGlobal; d++) {
+                        for(let s=0; s<slotsPerDayGlobal; s++) {
+                            let matchLock = getLockDataForClass(cls, d, s);
+                            if(matchLock) tempState[cls][d][s] = { type: 'global_slot', label: matchLock.label };
+                        }
+                    }
+                });
+
+                let days = [...Array(totalDaysGlobal).keys()].sort(() => Math.random() - 0.5);
+                
+                fullClassesListGlobal.forEach(className => {
+                    const classGrade = className.split(' | ')[0].trim();
+                    let targetAssigns = assignments.filter(a => a.grade.trim() === classGrade && (a.periodType.includes('hybrid') || a.periodType === 'double'));
+                    
+                    targetAssigns.forEach(candidate => {
+                        let matchRule = specialRules.find(r => r.assignmentId === candidate.id);
+                        if (!matchRule || matchRule.rule !== 'MORNING') return;
+
+                        for (let d of days) {
+                            if (tempQuota[className][candidate.id] >= 2) {
+                                if (tempState[className][d][0] === null && tempState[className][d][1] === null) {
+                                    if (!isTeacherBusyInState(tempState, candidate.name, d, 0, className) && !isTeacherBusyInState(tempState, candidate.name, d, 1, className)) {
+                                        tempState[className][d][0] = { type: 'class', assignmentId: candidate.id, subject: candidate.subject, teacher: candidate.name };
+                                        tempState[className][d][1] = { type: 'class', assignmentId: candidate.id, subject: candidate.subject, teacher: candidate.name };
+                                        tempQuota[className][candidate.id] -= 2;
+                                        break; 
+                                    }
+                                }
+                            }
+                        }
+                    });
+                });
+
+                fullClassesListGlobal.forEach(className => {
+                    const classGrade = className.split(' | ')[0].trim();
+                    let targetAssigns = assignments.filter(a => a.grade.trim() === classGrade && (a.periodType.includes('hybrid') || a.periodType === 'double'));
+                    
+                    targetAssigns.forEach(candidate => {
+                        for (let d of days) {
+                            if (tempQuota[className][candidate.id] >= 2) {
+                                for (let s = 0; s < slotsPerDayGlobal - 1; s++) {
+                                    if (tempState[className][d][s] === null && tempState[className][d][s+1] === null) {
+                                        let matchRule = specialRules.find(r => r.assignmentId === candidate.id);
+                                        if (matchRule && matchRule.rule === 'END' && s < (slotsPerDayGlobal - 2)) continue;
+
+                                        if (!isTeacherBusyInState(tempState, candidate.name, d, s, className) && !isTeacherBusyInState(tempState, candidate.name, d, s+1, className)) {
+                                            if (!isSubjectOrTeacherAlreadyToday(tempState, className, d, candidate.name, candidate.subject)) {
+                                                tempState[className][d][s] = { type: 'class', assignmentId: candidate.id, subject: candidate.subject, teacher: candidate.name };
+                                                tempState[className][d][s+1] = { type: 'class', assignmentId: candidate.id, subject: candidate.subject, teacher: candidate.name };
+                                                tempQuota[className][candidate.id] -= 2;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                });
+
+                let slots = [...Array(slotsPerDayGlobal).keys()];
+                days.forEach(d => {
+                    slots.forEach(s => {
+                        fullClassesListGlobal.forEach(className => {
+                            if(tempState[className][d][s] !== null) return;
+                            const classGrade = className.split(' | ')[0].trim();
+                            let candidates = assignments.filter(a => a.grade.trim() === classGrade).sort(() => Math.random() - 0.5);
+
+                            for (let candidate of candidates) {
+                                if (tempQuota[className][candidate.id] <= 0) continue;
+
+                                let matchRule = specialRules.find(r => r.assignmentId === candidate.id);
+                                if(matchRule) {
+                                    if(matchRule.rule === 'MORNING' && s > 1) continue; 
+                                    if(matchRule.rule === 'END' && s < (slotsPerDayGlobal - 2)) continue; 
+                                }
+
+                                if (isSubjectOrTeacherAlreadyToday(tempState, className, d, candidate.name, candidate.subject)) continue;
+
+                                if (!isTeacherBusyInState(tempState, candidate.name, d, s, className)) {
+                                    tempState[className][d][s] = { type: 'class', assignmentId: candidate.id, subject: candidate.subject, teacher: candidate.name };
+                                    tempQuota[className][candidate.id]--;
+                                    break;
+                                }
+                            }
+                        });
+                    });
+                });
+
+                let unassigned = 0;
+                fullClassesListGlobal.forEach(cls => { assignments.forEach(a => { if(cls.split(' | ')[0].trim() === a.grade.trim()) unassigned += tempQuota[cls][a.id]; }); });
+                if (unassigned < lowestUnassignedCount) { lowestUnassignedCount = unassigned; bestState = tempState; if (lowestUnassignedCount === 0) break; }
+            }
+
+            timetablesState = bestState;
+            fullClassesListGlobal.forEach(cls => {
+                for(let d=0; d<totalDaysGlobal; d++) {
+                    for(let s=0; s<slotsPerDayGlobal; s++) {
+                        if(timetablesState[cls][d][s] === null) timetablesState[cls][d][s] = { type: 'empty', label: 'Kosong' };
+                    }
+                }
+            });
+            renderAllTables(); calculateLiveUsage();
+            document.getElementById('outputSection').classList.remove('hidden');
+        };
+
+        // SUSUNAN BARU: MENAMPILKAN SENARAI SUBJEK DI SEBELAH JADUAL KELAS (MENGGUNAKAN DISPLAY BLOCK/TABLE-CELL UNTUK STRUKTUR PRINTER-FRIENDLY TANPA BANNED FLEX/GRID)
+        window.renderAllTables = function() {
+            const container = document.getElementById('timetableContainer');
+            container.innerHTML = "";
+            const uniqueGlobalLabels = [...new Set(lockedSlots.map(l => l.label))];
+
+            fullClassesListGlobal.forEach(className => {
+                const classGrade = className.split(' | ')[0].trim();
+                const classSubjects = assignments.filter(a => a.grade.trim() === classGrade);
+                
+                // Kira statistik pengagihan mata pelajaran khas bagi kelas ini sahaja
+                let subjectSummaryHtml = `<div class="bg-slate-50 border border-slate-200 p-3 rounded-xl h-full"><h4 class="text-[11px] font-black text-indigo-900 border-b border-slate-200 pb-1.5 mb-2 uppercase tracking-wide">📋 Rumusan Peruntukan Waktu Kelas</h4><ul class="space-y-1 text-[10.5px]">`;
+                if(classSubjects.length === 0) {
+                    subjectSummaryHtml += `<li class="text-gray-400 italic">Tiada subjek disetkan.</li>`;
+                } else {
+                    classSubjects.forEach(sub => {
+                        let actualCountInThisClass = 0;
+                        if(timetablesState[className]) {
+                            for(let d=0; d<totalDaysGlobal; d++) {
+                                for(let s=0; s<slotsPerDayGlobal; s++) {
+                                    if(timetablesState[className][d][s]?.assignmentId === sub.id) actualCountInThisClass++;
+                                }
+                            }
+                        }
+                        let statusColor = actualCountInThisClass === sub.quota ? 'text-emerald-700 font-bold' : 'text-amber-700';
+                        subjectSummaryHtml += `<li class="flex justify-between border-b border-slate-100 pb-0.5"><span class="text-gray-700"><b>${sub.subject.toUpperCase()}</b> (${sub.name})</span> <span class="${statusColor}">${actualCountInThisClass} / ${sub.quota} Waktu</span></li>`;
+                    });
+                }
+                subjectSummaryHtml += `</ul></div>`;
+
+                let tableHtml = `
+                    <div class="border rounded-xl overflow-hidden bg-white print-card text-[11px] min-w-[750px] mb-6 p-1">
+                        <div class="bg-indigo-800 p-2.5 text-white font-bold rounded-t-lg mb-2"><span>🏫 JADUAL WAKTU: ${className.toUpperCase()}</span></div>
+                        
+                        <div style="display: table; width: 100%; table-layout: fixed;">
+                            <div style="display: table-cell; width: 72%; padding-right: 12px; vertical-align: top;">
+                                <table class="w-full text-center border-collapse border border-gray-200">
+                                    <thead><tr class="bg-gray-50 border-b border-gray-200"><th class="p-2 border-r font-bold w-16">HARI</th>`;
+                for(let s=0; s<slotsPerDayGlobal; s++) tableHtml += `<th class="p-2 border-r font-bold">${(customTimeLabels[s] || '').toUpperCase()}</th>`;
+                tableHtml += `</tr></thead><tbody>`;
+
+                for(let d=0; d<totalDaysGlobal; d++) {
+                    tableHtml += `<tr class="border-b"><td class="p-2 bg-gray-50 font-bold border-r">${daysArray[d]}</td>`;
+                    for(let s=0; s<slotsPerDayGlobal; s++) {
+                        const cell = timetablesState[className][d][s];
+                        let currentVal = cell?.type === 'class' ? cell.assignmentId : (cell?.type === 'global_slot' ? 'GLOBAL_'+cell.label : 'empty');
+                        let isConflicting = getTeacherClassCount(cell?.teacher, d, s) > 1;
+
+                        let labelPaparan = "-";
+                        let labelPrintKhas = "-";
+                        
+                        if(cell?.type === 'class') {
+                            labelPaparan = `<b>${cell.subject.toUpperCase()}</b><br><span class="text-[9px] text-gray-500">${cell.teacher}</span>`;
+                            labelPrintKhas = `${cell.subject.toUpperCase()}<br>(${cell.teacher})`;
+                        } else if(cell?.type === 'global_slot') {
+                            labelPaparan = `<span class="font-bold text-red-600">🔒 ${cell.label}</span>`;
+                            labelPrintKhas = `🔒 ${cell.label}`;
+                        }
+
+                        let dropdown = `<div class="mb-1 no-print">${labelPaparan}</div>
+                                        <span class="print-text">${labelPrintKhas}</span>
+                                        <select onchange="handleManualChange('${className}', ${d}, ${s}, this)" class="w-full text-center bg-gray-50 hover:bg-gray-100 rounded text-[9px] p-0.5 border border-gray-200 outline-none appearance-none cursor-pointer text-gray-600 no-print">`;
+                        dropdown += `<option value="empty" ${currentVal==='empty'?'selected':''}>Tukar...</option>`;
+                        classSubjects.forEach(sub => { dropdown += `<option value="${sub.id}" ${currentVal===sub.id?'selected':''}>${sub.subject.toUpperCase()} (${sub.name})</option>`; });
+                        if(uniqueGlobalLabels.length > 0) uniqueGlobalLabels.forEach(lbl => { dropdown += `<option value="GLOBAL_${lbl}" ${currentVal==='GLOBAL_'+lbl?'selected':''}>${lbl}</option>`; });
+                        dropdown += `</select>`;
+
+                        let bg = isConflicting ? 'conflict-bg' : (cell?.type==='class' ? 'bg-emerald-50 text-emerald-900' : (cell?.type==='global_slot'?'bg-red-50 text-red-700':''));
+                        tableHtml += `<td class="p-1 border-r ${bg}">${dropdown}${isConflicting?'<div class="text-[8px] text-red-600 font-black">BERTINDAN</div>':''}</td>`;
+                    }
+                    tableHtml += `</tr>`;
+                }
+                tableHtml += `</tbody></table></div>`;
+
+                // LAJUR KANAN: PANEL RUMUSAN SUBJEK & MASA KELAS SEMINGGU
+                tableHtml += `
+                            <div style="display: table-cell; width: 28%; vertical-align: top;">
+                                ${subjectSummaryHtml}
+                            </div>
+                        </div>
+                    </div>`;
+                
+                container.innerHTML += tableHtml;
+            });
+            renderTeacherTables();
+        };
+
+        window.renderTeacherTables = function() {
+            const teacherContainer = document.getElementById('teacherTimetableContainer');
+            teacherContainer.innerHTML = "";
+            let uniqueTeachers = [...new Set(assignments.map(a => a.name.trim()))].filter(n => n !== "");
+            if(uniqueTeachers.length === 0) return;
+            document.getElementById('teacherOutputSection').classList.remove('hidden');
+
+            uniqueTeachers.forEach(tName => {
+                let html = `<div class="border rounded-xl overflow-hidden bg-white print-card text-[11px] min-w-[600px] mb-4"><div class="bg-teal-800 p-2 text-white font-bold">👨‍🏫 GURU: ${tName.toUpperCase()}</div><table class="w-full text-center border-collapse"><thead><tr class="bg-gray-50 border-b"><th class="p-2 border-r w-16">HARI</th>`;
+                for(let s=0; s<slotsPerDayGlobal; s++) html += `<th class="p-2 border-r font-bold">${(customTimeLabels[s]||'').toUpperCase()}</th>`;
+                html += `</tr></thead><tbody>`;
+
+                for(let d=0; d<totalDaysGlobal; d++) {
+                    html += `<tr class="border-b"><td class="p-2 bg-gray-50 font-bold border-r">${daysArray[d]}</td>`;
+                    for(let s=0; s<slotsPerDayGlobal; s++) {
+                        let assignedClassesForThisSlot = [];
+                        let isGlobalLockedForAnyAssignedClass = false;
+                        let matchedLockLabel = "";
+
+                        fullClassesListGlobal.forEach(cls => {
+                            let cell = timetablesState[cls]?.[d]?.[s];
+                            if(cell?.type === 'class' && cell.teacher.toLowerCase() === tName.toLowerCase()) {
+                                assignedClassesForThisSlot.push({ className: cls, subject: cell.subject });
+                            }
+                            
+                            let lockData = getLockDataForClass(cls, d, s);
+                            if (lockData) {
+                                let teacherTeachesThisGrade = assignments.some(a => a.name.toLowerCase() === tName.toLowerCase() && a.grade.trim() === cls.split(' | ')[0].trim());
+                                if (teacherTeachesThisGrade && assignedClassesForThisSlot.length === 0) {
+                                    isGlobalLockedForAnyAssignedClass = true;
+                                    matchedLockLabel = lockData.label;
+                                }
+                            }
+                        });
+
+                        let txt = "-"; let bg = "";
+                        if(assignedClassesForThisSlot.length === 1) {
+                            txt = `<b>${assignedClassesForThisSlot[0].subject.toUpperCase()}</b><br><span class="text-[9px] bg-slate-100 px-1 rounded inline-block mt-0.5">${assignedClassesForThisSlot[0].className}</span>`;
+                            bg = "bg-teal-50/50";
+                        } else if(assignedClassesForThisSlot.length > 1) {
+                            txt = "🚨 BERTINDAN"; bg = "conflict-bg";
+                        } else if(isGlobalLockedForAnyAssignedClass) {
+                            txt = `⚠️ ${matchedLockLabel}`; bg = "bg-red-50 text-red-700";
+                        }
+                        html += `<td class="p-1 border-r ${bg}">${txt}</td>`;
+                    }
+                    html += `</tr>`;
+                }
+                teacherContainer.innerHTML += html + `</tbody></table></div>`;
+            });
+        };
+
+        window.handleManualChange = function(className, day, slot, dropdown) {
+            const v = dropdown.value;
+            if (v === 'empty') timetablesState[className][day][slot] = { type: 'empty' };
+            else if (v.startsWith('GLOBAL_')) timetablesState[className][day][slot] = { type: 'global_slot', label: v.replace('GLOBAL_', '') };
+            else { const a = assignments.find(x => x.id === v); timetablesState[className][day][slot] = { type: 'class', assignmentId: a.id, subject: a.subject, teacher: a.name }; }
+            renderAllTables(); calculateLiveUsage();
+        };
+
+        window.addLockSlot = function() {
+            const scope = document.getElementById('lockGradeScope').value;
+            const daySelection = document.getElementById('lockDay').value;
+            const s = parseInt(document.getElementById('lockSlot').value) - 1;
+            const l = document.getElementById('lockLabel').value.trim().toUpperCase();
+            if(!l) return;
+            
+            if(daySelection === 'EVERYDAY') {
+                for(let d=0; d<5; d++) {
+                    if(!lockedSlots.some(x => x.scope===scope && x.dayIdx===d && x.slot===s && x.label===l)) {
+                        lockedSlots.push({ scope, dayIdx: d, slot: s, label: l });
+                    }
+                }
+            } else {
+                const d = parseInt(daySelection);
+                if(!lockedSlots.some(x => x.scope===scope && x.dayIdx===d && x.slot===s && x.label===l)) {
+                    lockedSlots.push({ scope, dayIdx: d, slot: s, label: l });
+                }
+            }
+            renderLockBadges();
+        };
+
+        window.removeLock = function(i) { lockedSlots.splice(i, 1); renderLockBadges(); };
+        
+        window.renderLockBadges = function() { 
+            document.getElementById('lockList').innerHTML = lockedSlots.map((l, i) => {
+                let scopeBadge = l.scope === 'ALL' ? 'Semua' : l.scope;
+                return `<span class="text-[11px] bg-red-100 text-red-700 px-2 py-0.5 rounded border border-red-200 inline-flex items-center gap-1">🔒 [${scopeBadge}] ${daysArray[l.dayIdx]} (W${l.slot+1}): ${l.label}<button onclick="removeLock(${i})" class="font-bold ml-1 hover:text-red-500 cursor-pointer">×</button></span>`;
+            }).join(''); 
+        };
+
+        window.addSpecialRule = function() {
+            const assignId = document.getElementById('specialSubAssignId').value;
+            const rule = document.getElementById('specialSubRule').value;
+            if(!assignId) return alert("Sila pilih subjek & darjah!");
+
+            const matchAssign = assignments.find(a => a.id === assignId);
+
+            if(!specialRules.some(r => r.assignmentId === assignId)) {
+                specialRules.push({ assignmentId: assignId, subject: matchAssign.subject, grade: matchAssign.grade, rule });
+            } else {
+                alert("Syarat khusus untuk padanan subjek dan darjah ini sudah wujud!");
+            }
+            renderSpecialRulesBadges();
+        };
+
+        window.removeSpecialRule = function(i) { specialRules.splice(i, 1); renderSpecialRulesBadges(); };
+
+        window.renderSpecialRulesBadges = function() {
+            document.getElementById('specialRulesList').innerHTML = specialRules.map((r, i) => {
+                let labelRule = r.rule === 'MORNING' ? 'Awal Pagi (W1-2)' : 'Waktu Akhir';
+                return `<span class="text-[11px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded border border-indigo-200 inline-flex items-center gap-1">✨ <b>${r.subject.toUpperCase()} (${r.grade})</b>: ${labelRule}<button onclick="removeSpecialRule(${i})" class="font-bold ml-1 hover:text-indigo-500 cursor-pointer">×</button></span>`;
+            }).join('');
+        };
+
+        window.exportData = function() {
+            const data = { assignments, lockedSlots, specialRules, timetablesState, fullClassesListGlobal, slotsPerDayGlobal, totalDaysGlobal, customTimeLabels, d1: document.getElementById('classes_d1').value, d2: document.getElementById('classes_d2').value, d3: document.getElementById('classes_d3').value, d4: document.getElementById('classes_d4').value, d5: document.getElementById('classes_d5').value, d6: document.getElementById('classes_d6').value };
+            const a = document.createElement('a'); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data)); a.download = "backup_jadual_v11.0.json"; a.click();
+        };
+
+        buildTimeInputs(); buildGlobalClassList(); updateSpecialSubDropdown();
+
+let currentSort = {
+    column: null,
+    asc: true
+};
+
+window.sortTable = function(column) {
+    // kalau klik column sama → toggle ASC/DESC
+    if (currentSort.column === column) {
+        currentSort.asc = !currentSort.asc;
+    } else {
+        currentSort.column = column;
+        currentSort.asc = true;
+    }
+
+    assignments.sort((a, b) => {
+        let valA = a[column].toString().toLowerCase();
+        let valB = b[column].toString().toLowerCase();
+
+        if (column === "grade") {
+            // extract nombor dari "Darjah 1"
+            valA = parseInt(valA.replace(/\D/g, '')) || 0;
+            valB = parseInt(valB.replace(/\D/g, '')) || 0;
+        }
+
+        if (valA < valB) return currentSort.asc ? -1 : 1;
+        if (valA > valB) return currentSort.asc ? 1 : -1;
+        return 0;
+    });
+
+    updateAssignmentTable();
+};
+   
+ </script>
+</body>
+</html>
